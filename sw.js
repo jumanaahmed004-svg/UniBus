@@ -5,7 +5,7 @@
  * This lets the project run on static hosting such as GitHub Pages, with no server.
  * The PHP files are loaded from this repository, so the demo always matches the code.
  *
- * If you add a new PHP file to the project, add its path to FILES below.
+ * If you add a new PHP file to src/, add its path to FILES below.
  */
 
 import { PhpCgiWebBase } from './live-demo/vendor/php-cgi-wasm/PhpCgiWebBase.js';
@@ -26,7 +26,9 @@ const FILES = [
 
 // The folder this demo is published in, e.g. "/UniBus/" on GitHub Pages
 const scope = new URL(self.registration.scope);
-const base = scope.pathname;
+// The website code lives in src/, so the pages open at e.g. "/UniBus/src/index.php"
+const site = new URL('src/', scope);
+const base = site.pathname;
 
 /** PHP 8.3 CGI runtime (only this version is loaded, to keep the download small). */
 class PhpCgi83 extends PhpCgiWebBase {
@@ -39,17 +41,14 @@ const php = new PhpCgi83({
     prefix: base,
     docroot: '/preload/www',
     // These are normal static files, served directly by the website
-    exclude: [
-        base + 'assets/', base + 'live-demo/', base + 'docs/',
-        base + 'index.html', base + 'sw.js', base + 'README.md',
-    ],
+    exclude: [base + 'assets/'],
     sharedLibs: [sqlite],
     files: FILES.map(path => {
         const slash = path.lastIndexOf('/');
         return {
             parent: '/preload/www/' + (slash >= 0 ? path.slice(0, slash + 1) : ''),
             name: path.slice(slash + 1),
-            url: new URL(path, scope).href,
+            url: new URL(path, site).href,
         };
     }),
     types: {

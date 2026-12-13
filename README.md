@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="assets/img/logo.jpg" alt="UniBus logo" width="200">
+  <img src="src/assets/img/logo.jpg" alt="UniBus logo" width="200">
 </p>
 
 <h1 align="center">UniBus</h1>
@@ -254,9 +254,9 @@ The result must show **pdo_sqlite**.
 1. Download or extract the **UniBus** project folder.
 2. Open VS Code and select **File → Open Folder…**, then choose the `UniBus` folder.
 3. Open the terminal: **Terminal → New Terminal**.
-4. Start the server:
+4. Start the server (the website code is in the `src` folder):
    ```bash
-   php -S localhost:8000
+   php -S localhost:8000 -t src
    ```
 5. Open **http://localhost:8000** in your browser.
 6. To stop the server, click in the terminal and press **Ctrl + C**.
@@ -269,10 +269,10 @@ UniBus runs in **demo mode** by default:
 - All data is **refreshed every 24 hours**, so there are always upcoming trips to book.
 - The demo administrator and demo driver accounts are protected, so they always work.
 
-To keep all data permanently, set `DEMO_MODE` to `false` in `includes/config.php`.
+To keep all data permanently, set `DEMO_MODE` to `false` in `src/includes/config.php`.
 
 ### Live demo in the browser
-The project can also run without any server. `index.html` installs a small engine in the visitor's browser (PHP 8.3 and SQLite compiled to WebAssembly) that runs the same PHP files, so the website works on static hosting. Each visitor gets a private copy of the database, saved in their own browser. If you add a new PHP file, add its path to the `FILES` list in `sw.js`.
+The project can also run without any server. `index.html` installs a small engine in the visitor's browser (PHP 8.3 and SQLite compiled to WebAssembly) that runs the same PHP files, so the website works on static hosting. Each visitor gets a private copy of the database, saved in their own browser. If you add a new PHP file to `src`, add its path to the `FILES` list in `sw.js`.
 
 ---
 
@@ -295,20 +295,23 @@ The same accounts work on the [live demo](https://jumanaahmed004-svg.github.io/U
 
 ```
 UniBus/
-├── index.php, login.php, register.php, logout.php     Public pages
-├── welcome.php, view_trip.php, booking.php,
-│   confirm_booking.php, thanks.php, history.php,
-│   cancel_booking.php, feedback.php                    Student / staff pages
-├── driver_login.php, driver_view.php                   Driver pages
-├── admin_login.php, dashboard.php, admin_view.php,
-│   insert.php, update.php, delete.php,
-│   admin_bookings.php, admin_feedback.php,
-│   admin_drivers.php, admin_admins.php                 Administrator pages
-├── index.html, sw.js, live-demo/   Live demo that runs the PHP code inside the browser
-├── includes/      Shared code: settings, database, security, header and footer
-├── assets/        Stylesheet, JavaScript and images
-├── database/      Database tables and demo data (schema.sql)
-└── docs/          Diagrams and screenshots
+├── src/                     The website
+│   ├── index.php, login.php, register.php, logout.php     Public pages
+│   ├── welcome.php, view_trip.php, booking.php,
+│   │   confirm_booking.php, thanks.php, history.php,
+│   │   cancel_booking.php, feedback.php                    Student / staff pages
+│   ├── driver_login.php, driver_view.php                   Driver pages
+│   ├── admin_login.php, dashboard.php, admin_view.php,
+│   │   insert.php, update.php, delete.php,
+│   │   admin_bookings.php, admin_feedback.php,
+│   │   admin_drivers.php, admin_admins.php                 Administrator pages
+│   ├── includes/            Shared code: settings, database, security, header and footer
+│   ├── assets/              Stylesheet, JavaScript and images
+│   └── database/            Database tables (schema.sql)
+├── docs/                    Diagrams and screenshots
+├── index.html, sw.js        Live demo launcher
+├── live-demo/               PHP and SQLite engine for the live demo
+└── LICENSE
 ```
 
 ---

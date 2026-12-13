@@ -1,6 +1,6 @@
 # Local database (re-created automatically from database/schema.sql)
-database/*.sqlite
-database/*.sqlite-journal
+src/database/*.sqlite
+src/database/*.sqlite-journal
 
 # OS / editor files
 .DS_Store

@@ -4,8 +4,8 @@
     {
       "label": "Run UniBus",
       "type": "shell",
-      "command": "php -S localhost:8000",
-      "windows": { "command": "if (Get-Command php -ErrorAction SilentlyContinue) { php -S localhost:8000 } else { C:\\xampp\\php\\php.exe -S localhost:8000 }" },
+      "command": "php -S localhost:8000 -t src",
+      "windows": { "command": "if (Get-Command php -ErrorAction SilentlyContinue) { php -S localhost:8000 -t src } else { C:\\xampp\\php\\php.exe -S localhost:8000 -t src }" },
       "isBackground": true,
       "problemMatcher": [],
       "group": { "kind": "build", "isDefault": true },

@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>UniBus | Live demo</title>
     <meta name="description" content="UniBus - University Bus Booking System, live demo.">
-    <link rel="icon" type="image/png" href="assets/img/favicon.png">
+    <link rel="icon" type="image/png" href="src/assets/img/favicon.png">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700&display=swap" rel="stylesheet">
     <style>
@@ -25,7 +25,7 @@
 </head>
 <body>
 <div class="box">
-    <div class="logo"><img src="assets/img/logo.jpg" alt="UniBus logo"></div>
+    <div class="logo"><img src="src/assets/img/logo.jpg" alt="UniBus logo"></div>
     <h1>Starting the UniBus live demo</h1>
     <p>The website runs inside your browser, so the first visit takes a few seconds.</p>
     <div class="bar"><span id="bar"></span></div>
@@ -47,10 +47,10 @@
 
     // On a real PHP server (hosting or php -S), PHP already works: open the site directly
     try {
-        var probe = await fetch('index.php', { cache: 'no-store' });
+        var probe = await fetch('src/index.php', { cache: 'no-store' });
         var text = await probe.text();
         if (probe.ok && text.indexOf('<?php') === -1 && /<html/i.test(text)) {
-            location.replace('index.php');
+            location.replace('src/index.php');
             return;
         }
     } catch (e) { /* static hosting: continue */ }
@@ -73,11 +73,11 @@
         }
 
         show(55, 'Loading PHP and the database…');
-        var res = await fetch('index.php', { credentials: 'same-origin' });
+        var res = await fetch('src/index.php', { credentials: 'same-origin' });
         if (!res.ok) throw new Error('HTTP ' + res.status);
 
         show(100, 'Ready!');
-        location.replace('index.php');
+        location.replace('src/index.php');
     } catch (e) {
         console.error(e);
         fail('The demo could not start (' + String(e.message || e) + '). Please refresh the page. '

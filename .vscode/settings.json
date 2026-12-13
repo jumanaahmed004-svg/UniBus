@@ -2,5 +2,5 @@
   "files.associations": { "*.php": "php" },
   "editor.tabSize": 4,
   "files.trimTrailingWhitespace": true,
-  "files.exclude": { "database/*.sqlite": false }
+  "files.exclude": { "src/database/*.sqlite": false }
 }
