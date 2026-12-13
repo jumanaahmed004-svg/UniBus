@@ -413,3 +413,8 @@ td.wrap { white-space: normal; min-width: 220px; }
 .card .card.feature h3 { font-size: 1rem; margin-bottom: 2px; }
 aside .pay-options { grid-template-columns: 1fr; }
 .banner .chip.active { background: var(--orange); border-color: var(--orange); }
+
+/* ---------- Demo mode bar ---------- */
+.demo-bar { background: var(--orange-50); border-bottom: 1px solid #f5c08d; color: #7a4510; font-size: .85rem; }
+.demo-bar .container { display: flex; align-items: center; gap: 8px; padding-top: 8px; padding-bottom: 8px; }
+.demo-bar .icon { color: var(--orange-600); flex-shrink: 0; }

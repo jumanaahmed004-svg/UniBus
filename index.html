@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>UniBus | Live demo</title>
+    <meta name="description" content="UniBus - University Bus Booking System, live demo.">
+    <link rel="icon" type="image/png" href="assets/img/favicon.png">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        body { margin: 0; min-height: 100vh; display: grid; place-items: center; font-family: Poppins, system-ui, sans-serif;
+               background: #082A4F; color: #fff; text-align: center; padding: 24px; box-sizing: border-box; }
+        .box { max-width: 440px; width: 100%; }
+        .logo { background: #fff; border-radius: 24px; padding: 18px 22px; width: 190px; margin: 0 auto 28px; }
+        .logo img { width: 100%; display: block; }
+        h1 { font-size: 1.5rem; margin: 0 0 8px; }
+        p { color: rgba(255,255,255,.8); margin: 0 0 24px; line-height: 1.6; }
+        .bar { height: 8px; background: rgba(255,255,255,.15); border-radius: 999px; overflow: hidden; }
+        .bar span { display: block; height: 100%; width: 8%; background: #EE8A2B; border-radius: 999px; transition: width .6s ease; }
+        .step { margin-top: 14px; font-size: .9rem; color: rgba(255,255,255,.7); }
+        .error { display: none; background: #fff; color: #082A4F; border-radius: 16px; padding: 18px 20px; margin-top: 20px; font-size: .95rem; line-height: 1.6; }
+        a { color: #EE8A2B; }
+    </style>
+</head>
+<body>
+<div class="box">
+    <div class="logo"><img src="assets/img/logo.jpg" alt="UniBus logo"></div>
+    <h1>Starting the UniBus live demo</h1>
+    <p>The website runs inside your browser, so the first visit takes a few seconds.</p>
+    <div class="bar"><span id="bar"></span></div>
+    <div class="step" id="step">Preparing…</div>
+    <div class="error" id="error"></div>
+</div>
+
+<script>
+(async function () {
+    var bar = document.getElementById('bar');
+    var step = document.getElementById('step');
+    var show = function (pct, text) { bar.style.width = pct + '%'; step.textContent = text; };
+    var fail = function (msg) {
+        var box = document.getElementById('error');
+        box.innerHTML = msg;
+        box.style.display = 'block';
+        step.textContent = '';
+    };
+
+    // On a real PHP server (hosting or php -S), PHP already works: open the site directly
+    try {
+        var probe = await fetch('index.php', { cache: 'no-store' });
+        var text = await probe.text();
+        if (probe.ok && text.indexOf('<?php') === -1 && /<html/i.test(text)) {
+            location.replace('index.php');
+            return;
+        }
+    } catch (e) { /* static hosting: continue */ }
+
+    if (!('serviceWorker' in navigator)) {
+        fail('Your browser cannot run this demo here. Please open the link in Chrome, Edge, Safari or Firefox (not in a private window).');
+        return;
+    }
+
+    try {
+        show(20, 'Installing the UniBus engine…');
+        await navigator.serviceWorker.register('sw.js', { type: 'module', scope: './' });
+        await navigator.serviceWorker.ready;
+
+        if (!navigator.serviceWorker.controller) {
+            await new Promise(function (resolve) {
+                navigator.serviceWorker.addEventListener('controllerchange', resolve, { once: true });
+                setTimeout(resolve, 3000);
+            });
+        }
+
+        show(55, 'Loading PHP and the database…');
+        var res = await fetch('index.php', { credentials: 'same-origin' });
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+
+        show(100, 'Ready!');
+        location.replace('index.php');
+    } catch (e) {
+        console.error(e);
+        fail('The demo could not start (' + String(e.message || e) + '). Please refresh the page. '
+           + 'If it still does not work, try Chrome or Edge, and make sure you are not in a private window.');
+    }
+})();
+</script>
+</body>
+</html>

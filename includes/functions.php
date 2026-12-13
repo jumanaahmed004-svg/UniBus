@@ -120,6 +120,10 @@ function current_role(): string
 
 function require_user(): array
 {
+    // Also log out a user whose account no longer exists (e.g. after a demo reset)
+    if (current_user() && !q_val('SELECT 1 FROM users WHERE user_id = ?', [current_user()['user_id']])) {
+        unset($_SESSION['user']);
+    }
     if (!current_user()) {
         flash('warning', 'Please log in to continue.');
         redirect('login.php');
@@ -304,3 +308,11 @@ function trip_input(int $booked = 0): array
     }
     return [$d, $errors];
 }
+
+/* ------------------------------------------------------------------
+ * Demo mode helpers
+ * ------------------------------------------------------------------ */
+
+/** True when this admin / driver is a protected demo account. */
+function is_demo_admin(int $id): bool  { return DEMO_MODE && $id === DEMO_ADMIN_ID; }
+function is_demo_driver(int $id): bool { return DEMO_MODE && $id === DEMO_DRIVER_ID; }

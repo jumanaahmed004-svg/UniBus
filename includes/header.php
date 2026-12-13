@@ -85,6 +85,14 @@ $who = [
     </div>
 </header>
 
+<?php if (DEMO_MODE): $hoursLeft = max(1, (int) ceil((demo_next_reset() - time()) / 3600)); ?>
+<div class="demo-bar">
+    <div class="container"><?= icon('info', 'icon icon-sm') ?>
+        <span><b>Live demo:</b> try it with the demo accounts on each login page. All data resets automatically in <?= $hoursLeft ?> hour<?= $hoursLeft === 1 ? '' : 's' ?>.</span>
+    </div>
+</div>
+<?php endif; ?>
+
 <main class="page">
 <?php foreach (take_flashes() as $f): ?>
     <div class="container">

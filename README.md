@@ -259,6 +259,17 @@ The result must show **pdo_sqlite**.
 
 The database is created automatically with demo data on the first visit.
 
+### Demo data
+UniBus runs in **demo mode** by default:
+- Trips are generated automatically for **today and the next 6 days**, following the daily schedule, together with sample passengers, bookings and feedback.
+- All data is **refreshed every 24 hours**, so there are always upcoming trips to book.
+- The demo administrator and demo driver accounts are protected, so they always work.
+
+To keep all data permanently, set `DEMO_MODE` to `false` in `includes/config.php`.
+
+### Live demo in the browser
+The project can also run without any server. `index.html` installs a small engine in the visitor's browser (PHP 8.3 and SQLite compiled to WebAssembly) that runs the same PHP files, so the website works on static hosting. Each visitor gets a private copy of the database, saved in their own browser. If you add a new PHP file, add its path to the `FILES` list in `sw.js`.
+
 ---
 
 ## Demo Accounts
@@ -287,6 +298,7 @@ UniBus/
 │   insert.php, update.php, delete.php,
 │   admin_bookings.php, admin_feedback.php,
 │   admin_drivers.php, admin_admins.php                 Administrator pages
+├── index.html, sw.js, live-demo/   Live demo that runs the PHP code inside the browser
 ├── includes/      Shared code: settings, database, security, header and footer
 ├── assets/        Stylesheet, JavaScript and images
 ├── database/      Database tables and demo data (schema.sql)

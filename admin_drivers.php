@@ -6,7 +6,7 @@ require_admin();
 $errors = [];
 $editId = (int) ($_GET['edit'] ?? 0);
 $form   = ['driver_name' => '', 'phone' => ''];
-if ($editId && ($d = q_one('SELECT * FROM drivers WHERE driver_id = ?', [$editId]))) {
+if ($editId && !is_demo_driver($editId) && ($d = q_one('SELECT * FROM drivers WHERE driver_id = ?', [$editId]))) {
     $form = $d;
 } else {
     $editId = 0;
@@ -15,6 +15,11 @@ if ($editId && ($d = q_one('SELECT * FROM drivers WHERE driver_id = ?', [$editId
 if (is_post()) {
     csrf_check();
     $action = $_POST['action'] ?? '';
+
+    if (in_array($action, ['delete', 'save'], true) && is_demo_driver((int) ($_POST['driver_id'] ?? 0))) {
+        flash('error', 'The demo driver account cannot be changed or removed.');
+        redirect('admin_drivers.php');
+    }
 
     if ($action === 'delete') {
         $id    = (int) ($_POST['driver_id'] ?? 0);
@@ -79,11 +84,14 @@ require __DIR__ . '/includes/header.php';
                 <tbody>
                 <?php foreach ($drivers as $d): ?>
                     <tr>
-                        <td class="cell-strong"><?= e($d['driver_name']) ?></td>
+                        <td class="cell-strong"><?= e($d['driver_name']) ?><?php if (is_demo_driver((int) $d['driver_id'])): ?> <span class="badge badge-warning">Demo</span><?php endif; ?></td>
                         <td><?= e($d['phone']) ?></td>
                         <td><span class="badge <?= $d['upcoming'] ? 'badge-info' : 'badge-neutral' ?>"><?= (int) $d['upcoming'] ?></span></td>
                         <td><?= (int) $d['total'] ?></td>
                         <td>
+                            <?php if (is_demo_driver((int) $d['driver_id'])): ?>
+                                <span class="muted small">Locked</span>
+                            <?php else: ?>
                             <div class="actions">
                                 <a href="?edit=<?= (int) $d['driver_id'] ?>" class="btn btn-ghost btn-sm" title="Edit"><?= icon('edit', 'icon icon-sm') ?></a>
                                 <form method="post" data-confirm="Remove <?= e($d['driver_name']) ?>?<?= $d['total'] ? ' Their ' . (int) $d['total'] . ' trip(s) will show “Not assigned”.' : '' ?>">
@@ -93,6 +101,7 @@ require __DIR__ . '/includes/header.php';
                                     <button type="submit" class="btn btn-danger btn-sm" title="Remove"><?= icon('trash', 'icon icon-sm') ?></button>
                                 </form>
                             </div>
+                            <?php endif; ?>
                         </td>
                     </tr>
                 <?php endforeach; ?>

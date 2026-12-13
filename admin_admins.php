@@ -12,7 +12,9 @@ if (is_post()) {
 
     if ($action === 'delete') {
         $id = (int) ($_POST['admin_id'] ?? 0);
-        if ($id === $me['admin_id']) {
+        if (is_demo_admin($id)) {
+            flash('error', 'The demo administrator account cannot be removed.');
+        } elseif ($id === $me['admin_id']) {
             flash('error', 'You cannot remove your own account while logged in.');
         } elseif ((int) q_val('SELECT COUNT(*) FROM admin') <= 1) {
             flash('error', 'There must always be at least one administrator.');
@@ -20,6 +22,11 @@ if (is_post()) {
             q('DELETE FROM admin WHERE admin_id = ?', [$id]);   // their trips keep existing (admin_id becomes empty)
             flash('success', 'Administrator removed.');
         }
+        redirect('admin_admins.php');
+    }
+
+    if ($action === 'password' && is_demo_admin($me['admin_id'])) {
+        flash('error', 'The password of the demo administrator cannot be changed.');
         redirect('admin_admins.php');
     }
 
@@ -78,10 +85,10 @@ require __DIR__ . '/includes/header.php';
                     <tbody>
                     <?php foreach ($admins as $a): $isMe = (int) $a['admin_id'] === $me['admin_id']; ?>
                         <tr>
-                            <td class="cell-strong"><?= e($a['admin_name']) ?> <?php if ($isMe): ?><span class="badge badge-info">You</span><?php endif; ?></td>
+                            <td class="cell-strong"><?= e($a['admin_name']) ?> <?php if ($isMe): ?><span class="badge badge-info">You</span><?php endif; ?><?php if (is_demo_admin((int) $a['admin_id'])): ?> <span class="badge badge-warning">Demo</span><?php endif; ?></td>
                             <td><?= (int) $a['trips'] ?></td>
                             <td>
-                                <?php if (!$isMe && count($admins) > 1): ?>
+                                <?php if (!$isMe && count($admins) > 1 && !is_demo_admin((int) $a['admin_id'])): ?>
                                     <form method="post" data-confirm="Remove administrator <?= e($a['admin_name']) ?>?">
                                         <?= csrf_field() ?>
                                         <input type="hidden" name="action" value="delete">
@@ -103,6 +110,10 @@ require __DIR__ . '/includes/header.php';
                 <?php if ($errors && ($formError ?? '') === 'password'): ?>
                     <div class="alert alert-error"><?= icon('x', 'icon icon-sm') ?><span><?= implode('<br>', array_map('e', $errors)) ?></span></div>
                 <?php endif; ?>
+                <?php if (is_demo_admin($me['admin_id'])): ?>
+                    <p class="muted mb-0">The password of the demo administrator is locked, so every visitor can log in.
+                        Add your own administrator account to try this feature.</p>
+                <?php else: ?>
                 <form method="post">
                     <?= csrf_field() ?>
                     <input type="hidden" name="action" value="password">
@@ -112,6 +123,7 @@ require __DIR__ . '/includes/header.php';
                     </div>
                     <button type="submit" class="btn btn-primary">Change password</button>
                 </form>
+                <?php endif; ?>
             </div>
         </div>
 
