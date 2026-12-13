@@ -13,6 +13,10 @@ University of Technology and Applied Sciences – Suhar Campus</p>
   <img alt="JavaScript" src="https://img.shields.io/badge/JavaScript-ES6-F7DF1E?logo=javascript&logoColor=black">
 </p>
 
+<p align="center">
+  <a href="https://jumanaahmed004-svg.github.io/UniBus/"><img alt="Try the live demo" src="https://img.shields.io/badge/Live%20demo-Try%20it%20now-1E88E5?style=for-the-badge"></a>
+</p>
+
 ---
 
 ## Contents
@@ -282,6 +286,8 @@ The project can also run without any server. `index.html` installs a small engin
 | Driver | `Salim Al-Balushi` | `95123456` |
 
 Drivers log in with their **full name** and their **phone number** as the password.
+
+The same accounts work on the [live demo](https://jumanaahmed004-svg.github.io/UniBus/).
 
 ---
 
