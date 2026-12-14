@@ -21,6 +21,7 @@
         .step { margin-top: 14px; font-size: .9rem; color: rgba(255,255,255,.7); }
         .error { display: none; background: #fff; color: #082A4F; border-radius: 16px; padding: 18px 20px; margin-top: 20px; font-size: .95rem; line-height: 1.6; }
         a { color: #EE8A2B; }
+        #app { position: fixed; inset: 0; width: 100%; height: 100%; border: 0; background: #fff; display: none; }
     </style>
 </head>
 <body>
@@ -55,9 +56,10 @@
         }
     } catch (e) { /* static hosting: continue */ }
 
+    // In-app browsers (LinkedIn, Instagram, WhatsApp...) have no service workers:
+    // run the engine in a normal worker and show the pages inside this page instead
     if (!('serviceWorker' in navigator)) {
-        fail('Your browser cannot run this demo here. Please open the link in Chrome, Edge, Safari or Firefox (not in a private window).');
-        return;
+        return startInPage();
     }
 
     try {
@@ -80,8 +82,157 @@
         location.replace('src/index.php');
     } catch (e) {
         console.error(e);
+        if (!navigator.serviceWorker.controller) {
+            try { return await startInPage(); } catch (e2) { console.error(e2); e = e2; }
+        }
         fail('The demo could not start (' + String(e.message || e) + '). Please refresh the page. '
            + 'If it still does not work, try Chrome or Edge, and make sure you are not in a private window.');
+    }
+
+    /* ---------- In-page mode (no service worker) ---------- */
+    async function startInPage() {
+        if (typeof Worker === 'undefined' || typeof WebAssembly === 'undefined') {
+            fail('Your browser cannot run this demo. Please open the link in Chrome, Edge, Safari or Firefox.');
+            return;
+        }
+        show(25, 'Installing the UniBus engine…');
+        var site = new URL('src/', location.href);
+        var worker = new Worker(new URL('live-demo/page-worker.js', location.href), { type: 'module' });
+        var waiting = {}, nextId = 1;
+        worker.onmessage = function (ev) {
+            var job = waiting[ev.data.id]; delete waiting[ev.data.id];
+            if (!job) return;
+            if (ev.data.error) job.reject(new Error(ev.data.error)); else job.resolve(ev.data);
+        };
+        worker.onerror = function (ev) { Object.keys(waiting).forEach(function (k) { waiting[k].reject(new Error(ev.message || 'engine error')); }); };
+        function php(url, method, body, type) {
+            return new Promise(function (resolve, reject) {
+                var id = nextId++;
+                waiting[id] = { resolve: resolve, reject: reject };
+                var headers = type ? [['Content-Type', type]] : [];
+                worker.postMessage({ id: id, url: url, method: method || 'GET', headers: headers, body: body || null });
+            });
+        }
+
+        var frame = document.createElement('iframe');
+        frame.id = 'app'; frame.title = 'UniBus';
+        document.body.appendChild(frame);
+        var busy = false;
+
+        function isSitePage(url) {
+            return url.origin === location.origin && url.pathname.indexOf(site.pathname) === 0
+                && url.pathname.indexOf(site.pathname + 'assets/') !== 0;
+        }
+
+        async function go(url, method, body, type, fromHistory) {
+            if (busy) return false; busy = true;
+            try {
+                var res, hops = 0;
+                while (true) {
+                    res = await php(url, method, body, type);
+                    var loc = null;
+                    res.headers.forEach(function (h) { if (h[0].toLowerCase() === 'location') loc = h[1]; });
+                    if (res.status >= 300 && res.status < 400 && loc && hops++ < 10) {
+                        url = new URL(loc, url).href; method = 'GET'; body = null; type = null;
+                        continue;
+                    }
+                    break;
+                }
+                var html = new TextDecoder().decode(res.body);
+                var baseTag = '<base href="' + url.replace(/"/g, '&quot;') + '">';
+                html = /<head[^>]*>/i.test(html) ? html.replace(/<head[^>]*>/i, function (m) { return m + baseTag; }) : baseTag + html;
+                await new Promise(function (resolve) { frame.onload = resolve; frame.srcdoc = html; });
+                var u = new URL(url);
+                if (!fromHistory) history.pushState({ url: url }, '', '?page=' + encodeURIComponent(u.pathname.slice(site.pathname.length) + u.search));
+                hook(url);
+                document.title = frame.contentDocument.title || 'UniBus';
+                return true;
+            } catch (e) {
+                console.error(e);
+                if (frame.style.display !== 'block') throw e;
+                alertBox('Something went wrong (' + (e.message || e) + '). Please refresh the page.');
+            } finally { busy = false; }
+        }
+
+        function alertBox(msg) {
+            var d = frame.contentDocument;
+            var w = d.createElement('div');
+            w.setAttribute('style', 'position:fixed;inset:0;background:rgba(8,42,79,.55);display:flex;align-items:center;justify-content:center;z-index:9999;font-family:Poppins,system-ui,sans-serif;padding:20px');
+            w.innerHTML = '<div style="background:#fff;border-radius:16px;padding:20px;max-width:360px;width:100%;color:#082A4F"><p style="margin:0 0 16px;line-height:1.5"></p><div style="display:flex;gap:10px;justify-content:flex-end"></div></div>';
+            w.querySelector('p').textContent = msg;
+            d.body.appendChild(w);
+            return w;
+        }
+
+        function askConfirm(msg) {
+            return new Promise(function (resolve) {
+                var w = alertBox(msg), row = w.querySelector('div > div');
+                function btn(label, ok, primary) {
+                    var b = frame.contentDocument.createElement('button');
+                    b.type = 'button'; b.textContent = label;
+                    b.setAttribute('style', 'border:0;border-radius:10px;padding:10px 16px;font:inherit;font-weight:600;cursor:pointer;' + (primary ? 'background:#0F4C8A;color:#fff' : 'background:#EEF2F7;color:#082A4F'));
+                    b.onclick = function () { w.remove(); resolve(ok); };
+                    row.appendChild(b);
+                }
+                btn('Cancel', false, false); btn('OK', true, true);
+            });
+        }
+
+        function submitForm(form, submitter, pageUrl) {
+            var data = new FormData(form);
+            if (submitter && submitter.name) data.append(submitter.name, submitter.value);
+            var params = new URLSearchParams();
+            data.forEach(function (v, k) { if (typeof v === 'string') params.append(k, v); });
+            var action = new URL(form.getAttribute('action') || pageUrl, pageUrl);
+            var method = (form.getAttribute('method') || 'GET').toUpperCase();
+            if (method === 'GET') { action.search = params.toString(); go(action.href, 'GET'); }
+            else go(action.href, 'POST', params.toString(), 'application/x-www-form-urlencoded');
+        }
+
+        function hook(pageUrl) {
+            var d = frame.contentDocument;
+            var w = frame.contentWindow;
+            w.scrollTo(0, 0);
+            d.addEventListener('click', function (e) {
+                var a = e.target.closest && e.target.closest('a[href]');
+                if (!a || e.defaultPrevented) return;
+                var href = a.getAttribute('href');
+                if (!href || href.charAt(0) === '#') return;
+                var url = new URL(href, pageUrl);
+                if (url.protocol !== 'http:' && url.protocol !== 'https:') return;   // tel:, mailto:, whatsapp...
+                e.preventDefault();
+                if (isSitePage(url)) go(url.href, 'GET');
+                else window.open(url.href, '_blank');
+            });
+            var lastSubmitter = null;
+            d.addEventListener('click', function (e) {
+                var b = e.target.closest && e.target.closest('button, input[type=submit]');
+                if (b && b.form) lastSubmitter = b;
+            }, true);
+            // Capture phase: runs before the page's own handlers, so the confirm box works everywhere
+            d.addEventListener('submit', function (e) {
+                var form = e.target;
+                e.preventDefault(); e.stopPropagation();
+                var submitter = e.submitter || lastSubmitter;
+                var msg = form.getAttribute('data-confirm');
+                if (msg) askConfirm(msg).then(function (ok) { if (ok) submitForm(form, submitter, pageUrl); });
+                else submitForm(form, submitter, pageUrl);
+            }, true);
+        }
+
+        window.addEventListener('popstate', function (e) {
+            if (e.state && e.state.url) go(e.state.url, 'GET', null, null, true);
+        });
+
+        show(55, 'Loading PHP and the database…');
+        var start = new URLSearchParams(location.search).get('page') || 'index.php';
+        var first = new URL(start, site);
+        if (!isSitePage(first)) first = new URL('index.php', site);
+        await go(first.href, 'GET');
+        if (!frame.contentDocument || !frame.contentDocument.querySelector('header, main, .container, form')) throw new Error('empty page');
+        history.replaceState({ url: first.href }, '', location.pathname + '?page=' + encodeURIComponent(first.pathname.slice(site.pathname.length) + first.search));
+        show(100, 'Ready!');
+        frame.style.display = 'block';
     }
 })();
 </script>

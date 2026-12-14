@@ -272,7 +272,7 @@ UniBus runs in **demo mode** by default:
 To keep all data permanently, set `DEMO_MODE` to `false` in `src/includes/config.php`.
 
 ### Live demo in the browser
-The project can also run without any server. `index.html` installs a small engine in the visitor's browser (PHP 8.3 and SQLite compiled to WebAssembly) that runs the same PHP files, so the website works on static hosting. Each visitor gets a private copy of the database, saved in their own browser. If you add a new PHP file to `src`, add its path to the `FILES` list in `sw.js`.
+The project can also run without any server. `index.html` installs a small engine in the visitor's browser (PHP 8.3 and SQLite compiled to WebAssembly) that runs the same PHP files, so the website works on static hosting. Each visitor gets a private copy of the database, saved in their own browser. It also works in the in-app browsers of apps such as LinkedIn and WhatsApp. If you add a new PHP file to `src`, add its path to the `FILES` list in `live-demo/engine.js`.
 
 ---
 
